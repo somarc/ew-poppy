@@ -212,7 +212,7 @@ export function checkText(text, { host } = {}) {
 
   const domain = doc.organization?.domain;
   if (!host) {
-    add('discovery.domain-matches-host', MUST, null, 'Checked per host below.');
+    add('discovery.domain-matches-host', MUST, null, 'Checked for each host under "Where it stands".');
   } else if (!isStr(domain)) {
     add('discovery.domain-matches-host', MUST, false, `organization.domain is missing; it must be "${host}".`);
   } else if (domain.toLowerCase() !== host.toLowerCase()) {

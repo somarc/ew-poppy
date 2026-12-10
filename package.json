@@ -1,0 +1,11 @@
+{
+  "name": "ew-poppy",
+  "private": true,
+  "description": "Experience Workspace app that publishes /.well-known/poppy.json for Edge Delivery Services sites",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test test/",
+    "lint": "node --check tools/poppy/doc.js && node --check tools/poppy/checks.js && node --check tools/poppy/api.js && node --check tools/poppy/poppy.js"
+  }
+}

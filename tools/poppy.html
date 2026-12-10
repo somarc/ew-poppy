@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Poppy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/tools/poppy/poppy.css">
+  <script src="https://da.live/nx/utils/sdk.js" type="module"></script>
+  <script src="/tools/poppy/poppy.js" type="module"></script>
+</head>
+<body>
+  <main class="poppy" aria-busy="true">
+    <header class="poppy-head">
+      <div class="poppy-title">
+        <h1>Poppy</h1>
+        <p class="lede">Publish <code>/.well-known/poppy.json</code> so personal agents such as Meta Muse find this site instead of a 404.</p>
+      </div>
+      <form class="site-form" id="site-form">
+        <label>Org <input name="org" required autocomplete="off" spellcheck="false"></label>
+        <label>Site <input name="site" required autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="secondary">Open</button>
+      </form>
+    </header>
+
+    <p class="notice" id="notice" role="alert" hidden></p>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="status-h">
+        <h2 id="status-h">Where it stands</h2>
+        <dl class="state" id="state"></dl>
+        <h3>Hosts</h3>
+        <p class="hint">What an agent gets at each host, read directly from the site.</p>
+        <ul class="hosts" id="hosts"></ul>
+        <div class="cors" id="cors" hidden>
+          <p>The browser can't read the file from these hosts because the response has no <code>access-control-allow-origin</code> header. Agents read it server-side, so this does not affect them.</p>
+          <p>To let this app check the served bytes, add one header rule for <code>/.well-known/**</code> only. It needs site admin rights.</p>
+          <button type="button" class="secondary" id="add-cors">Add header rule</button>
+        </div>
+        <button type="button" class="link" id="recheck">Check again</button>
+      </section>
+
+      <section class="card" aria-labelledby="edit-h">
+        <h2 id="edit-h">Discovery file</h2>
+        <form id="doc-form" class="doc-form" novalidate>
+          <label class="field">
+            <span>Organization name</span>
+            <input name="name" required autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Domain</span>
+            <input name="domain" list="host-options" required autocomplete="off" spellcheck="false">
+            <small>The host that serves this file, such as <code>www.example.com</code>. Agents only trust the file on that exact host; <code>www</code> and the bare domain count as different companies.</small>
+            <datalist id="host-options"></datalist>
+          </label>
+          <label class="field">
+            <span>Logo URL <em>optional</em></span>
+            <input name="logoUri" type="url" placeholder="https://" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="check">
+            <input type="checkbox" name="browse" checked>
+            <span>Let agents browse the site as signed-out visitors</span>
+          </label>
+          <fieldset class="gateway">
+            <legend>Adobe Personal Agent Gateway</legend>
+            <label class="check">
+              <input type="checkbox" name="gateway">
+              <span>List the Gateway's site guide and read-only search (MCP) for agents</span>
+            </label>
+            <p class="hint">The Gateway answers agents with where to go on the site, and records their requests for Personal Agent Intent Insights. Turn it on only after your organization has given its Poppy consent in AEM Experience Hub.</p>
+            <label class="check" data-gateway>
+              <input type="checkbox" name="consent">
+              <span>My organization has consented in AEM Experience Hub</span>
+            </label>
+            <p class="hint attention" id="consent-hint" hidden>Confirm consent to add the Gateway endpoints to the file.</p>
+            <label class="field" data-gateway>
+              <span>Site guide description</span>
+              <textarea name="agentDescription" rows="3"></textarea>
+            </label>
+            <label class="field" data-gateway>
+              <span>Search description</span>
+              <textarea name="mcpDescription" rows="3"></textarea>
+            </label>
+          </fieldset>
+        </form>
+        <div class="json-mode" id="json-mode" hidden>
+          <p class="hint" id="json-reason"></p>
+          <label class="field">
+            <span>poppy.json</span>
+            <textarea id="json" rows="18" spellcheck="false"></textarea>
+          </label>
+        </div>
+        <button type="button" class="link" id="toggle-mode">Edit as JSON</button>
+      </section>
+
+      <section class="card" aria-labelledby="file-h">
+        <h2 id="file-h">File</h2>
+        <pre class="preview" id="preview" tabindex="0" aria-label="File to publish"></pre>
+        <h3>Checks</h3>
+        <ul class="checks" id="checks"></ul>
+        <div class="actions">
+          <button type="button" class="secondary" id="save">Save draft</button>
+          <button type="button" class="secondary" id="preview-btn">Preview</button>
+          <button type="button" class="primary" id="publish">Publish</button>
+        </div>
+        <ol class="log" id="log" aria-live="polite"></ol>
+        <details class="danger">
+          <summary>Remove from site</summary>
+          <p>Unpublishes the file from live and preview and deletes the draft. Agents get a 404 again.</p>
+          <button type="button" class="negative" id="remove">Remove poppy.json</button>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

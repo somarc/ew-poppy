@@ -7,6 +7,14 @@ The file is the discovery document of Poppy, the Personal Agent Protocol by Meta
 
 **Open it:** `https://da.live/app/somarc/ew-poppy/tools/poppy#/{org}/{site}`
 
+**Add it to a site's Apps page.** In `https://da.live/config#/{org}/{site}/`, add a sheet named `apps` with the row below. The card then appears on `https://da.live/apps#/{org}/{site}`, and the Apps page appends the site to the link itself.
+
+| title | description | path |
+|---|---|---|
+| Poppy | Publish /.well-known/poppy.json for personal agents | `https://da.live/app/somarc/ew-poppy/tools/poppy` |
+
+**First visit.** Experience Workspace may warn that the app is hosted outside Adobe's trusted list (`somarc/ew-poppy`). Choose Continue; the choice is remembered in that browser.
+
 ## What it does
 
 **Where it stands.** For the site, the app shows:

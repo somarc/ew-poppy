@@ -36,12 +36,12 @@ export function gatewayBase({ host, org, site }) {
 export const ownUrl = (domain, path) => `https://${domain}${path}`;
 
 /** Editable default descriptions. The Gateway ones match what the Gateway itself publishes. */
-export function defaultDescriptions(name, host) {
+export function defaultDescriptions(name, host, { index = true } = {}) {
   const who = name || host;
   return {
     agent: `${who}'s guide for personal agents: tell it what the user wants to do or know on ${host} and it answers with where to go on the site. It can't sign in, buy, book or submit forms.`,
     mcp: `${who}'s website for personal agents, as a read-only MCP server: ask search_site what the user wants to do or know on ${host} and it answers with where to go on the site. It can't sign in, buy, book or submit forms.`,
-    siteData: `Read-only data that ${host} publishes as JSON, such as its list of pages and data sheets. No sign-in; every visitor gets the same response.`,
+    siteData: `Read-only data that ${host} publishes as JSON: ${index ? 'its list of pages and its data sheets' : 'its data sheets'}. No sign-in; every visitor gets the same response.`,
   };
 }
 
@@ -266,7 +266,7 @@ export function buildDoc(state) {
   const logo = trim(state.logoUri);
   if (logo) doc.organization.logo_uri = logo;
 
-  const defaults = defaultDescriptions(name, domain);
+  const defaults = defaultDescriptions(name, domain, { index: !!state.siteData?.index });
   const base = state.gateway ? gatewayBase({ host: domain, org: state.org, site: state.site }) : '';
 
   if (state.gateway) {

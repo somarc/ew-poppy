@@ -133,7 +133,7 @@ function fillForm(state) {
   f.browse.checked = state.browse !== false;
   f.gateway.checked = !!state.gateway;
   f.consent.checked = !!state.gateway;
-  const defaults = defaultDescriptions(state.name, state.domain);
+  const defaults = defaultDescriptions(state.name, state.domain, { index: app.hasIndex });
   f.agentDescription.value = state.agentDescription || defaults.agent;
   f.mcpDescription.value = state.mcpDescription || defaults.mcp;
   $('data-enabled').checked = !!state.siteData?.enabled;

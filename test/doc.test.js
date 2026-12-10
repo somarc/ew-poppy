@@ -75,7 +75,8 @@ test('site data: OpenAPI of the page index and sheets, listed in apis', () => {
   assert.deepEqual(doc.apis, [{
     type: 'openapi', url: `https://www.example.com${OPENAPI_PATH}`, description: doc.apis[0].description,
   }]);
-  assert.match(doc.apis[0].description, /Read-only data/);
+  assert.match(doc.apis[0].description, /its list of pages and its data sheets/);
+  assert.match(buildDoc({ ...state, siteData: { ...state.siteData, index: false } }).apis[0].description, /: its data sheets\./);
   assert.equal(buildOpenApi({ ...state, siteData: { ...state.siteData, enabled: false } }), null);
   assert.equal(buildOpenApi({ ...state, siteData: { enabled: true, index: false, sheets: [] } }), null);
 });

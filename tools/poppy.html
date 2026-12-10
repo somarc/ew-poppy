@@ -25,21 +25,25 @@
     <p class="notice" id="notice" role="alert" hidden></p>
 
     <div class="layout">
-      <section class="card" aria-labelledby="status-h">
+      <section class="card card-status" aria-labelledby="status-h">
         <h2 id="status-h">Where it stands</h2>
-        <dl class="state" id="state"></dl>
+        <table class="state">
+          <thead><tr><th scope="col">File</th><th scope="col">Draft</th><th scope="col">Preview</th><th scope="col">Live</th></tr></thead>
+          <tbody id="state"></tbody>
+        </table>
+        <p class="hint" id="state-note" hidden></p>
         <h3>Hosts</h3>
         <p class="hint">What an agent gets at each host, read directly from the site.</p>
         <ul class="hosts" id="hosts"></ul>
         <div class="cors" id="cors" hidden>
-          <p>The browser can't read the file from these hosts because the response has no <code>access-control-allow-origin</code> header. Agents read it server-side, so this does not affect them.</p>
+          <p>The browser can't read the files from these hosts because the response has no <code>access-control-allow-origin</code> header. Agents read them server-side, so this does not affect them.</p>
           <p>To let this app check the served bytes, add one header rule for <code>/.well-known/**</code> only. It needs site admin rights.</p>
           <button type="button" class="secondary" id="add-cors">Add header rule</button>
         </div>
         <button type="button" class="link" id="recheck">Check again</button>
       </section>
 
-      <section class="card" aria-labelledby="edit-h">
+      <section class="card card-identity" aria-labelledby="edit-h">
         <h2 id="edit-h">Discovery file</h2>
         <form id="doc-form" class="doc-form" novalidate>
           <label class="field">
@@ -92,11 +96,42 @@
         <button type="button" class="link" id="toggle-mode">Edit as JSON</button>
       </section>
 
-      <section class="card" aria-labelledby="file-h">
-        <h2 id="file-h">File</h2>
+      <section class="card card-tasks" aria-labelledby="tasks-h">
+        <h2 id="tasks-h">Tasks agents can't do here</h2>
+        <p class="hint">List what agents can't do on this site at all, not even by browsing, and where to send the user instead. Agents read this before they start, so they don't spend the user's time on a dead end. Published as <code>tasks.json</code>.</p>
+        <p class="hint attention" id="tasks-locked" hidden></p>
+        <ol class="rows" id="tasks"></ol>
+        <button type="button" class="secondary" id="add-task">Add task</button>
+      </section>
+
+      <section class="card card-data" aria-labelledby="data-h">
+        <h2 id="data-h">Site data for agents</h2>
+        <label class="check">
+          <input type="checkbox" id="data-enabled">
+          <span>Describe this site's public JSON as an API (OpenAPI)</span>
+        </label>
+        <p class="hint">Agents get structured data the site already publishes, instead of reading pages: the page index and the sheets you list. Read-only, no sign-in, the same for everyone. Published as <code>openapi.json</code> and listed in <code>poppy.json</code>.</p>
+        <p class="hint attention" id="data-locked" hidden></p>
+        <div id="data-fields">
+          <p class="index-state" id="index-state"></p>
+          <h3>Sheets</h3>
+          <ol class="rows" id="sheets"></ol>
+          <datalist id="sheet-options"></datalist>
+          <button type="button" class="secondary" id="add-sheet">Add sheet</button>
+          <label class="field">
+            <span>API description</span>
+            <textarea id="data-description" rows="3"></textarea>
+            <small>Helps agents pick this API. One or two sentences.</small>
+          </label>
+        </div>
+      </section>
+
+      <section class="card card-file" aria-labelledby="file-h">
+        <h2 id="file-h">Files</h2>
+        <div class="tabs" role="tablist" id="file-tabs" aria-label="File to show"></div>
         <pre class="preview" id="preview" tabindex="0" aria-label="File to publish"></pre>
         <h3>Checks</h3>
-        <ul class="checks" id="checks"></ul>
+        <div id="checks"></div>
         <div class="actions">
           <button type="button" class="secondary" id="save">Save draft</button>
           <button type="button" class="secondary" id="preview-btn">Preview</button>
@@ -105,11 +140,29 @@
         <ol class="log" id="log" aria-live="polite"></ol>
         <details class="danger">
           <summary>Remove from site</summary>
-          <p>Unpublishes the file from live and preview and deletes the draft. Agents get a 404 again.</p>
-          <button type="button" class="negative" id="remove">Remove poppy.json</button>
+          <p>Unpublishes poppy.json, tasks.json and openapi.json from live and preview and deletes the drafts. Agents get a 404 again.</p>
+          <button type="button" class="negative" id="remove">Remove all Poppy files</button>
         </details>
       </section>
     </div>
+
+    <template id="task-row">
+      <li class="row task-row">
+        <label class="field"><span>Task</span><input data-k="task" placeholder="Open an account" autocomplete="off"></label>
+        <label class="field"><span>What to do instead <em>optional</em></span><textarea data-k="instructions" rows="2" placeholder="Accounts are opened in a branch or in our app, after identity checks."></textarea></label>
+        <label class="field"><span>Link <em>optional</em></span><input data-k="url" type="url" placeholder="https://www.example.com/open-account" autocomplete="off" spellcheck="false"></label>
+        <button type="button" class="link remove-row">Remove</button>
+      </li>
+    </template>
+
+    <template id="sheet-row">
+      <li class="row sheet-row">
+        <label class="field"><span>Sheet path</span><input data-k="path" list="sheet-options" placeholder="/stores" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>What it holds</span><input data-k="description" placeholder="Store locations with address and opening hours" autocomplete="off"></label>
+        <p class="sheet-state" data-state></p>
+        <button type="button" class="link remove-row">Remove</button>
+      </li>
+    </template>
   </main>
 </body>
 </html>

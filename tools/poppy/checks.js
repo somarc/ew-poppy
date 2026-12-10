@@ -274,6 +274,85 @@ export function checkText(text, { host } = {}) {
   return results;
 }
 
+function parseObject(text, id, add) {
+  try {
+    const doc = JSON.parse(text);
+    if (isObj(doc)) return doc;
+    add(id, MUST, false, 'The file must be a JSON object.');
+  } catch (e) {
+    add(id, MUST, false, `Not valid JSON: ${e.message}`);
+  }
+  return null;
+}
+
+/** Checks a tasks response (spec section 9, kit/company/schemas/tasks.schema.json). */
+export function checkTasksText(text) {
+  const results = [];
+  const add = (id, level, ok, message) => results.push({
+    id, level, ok, message,
+  });
+  const doc = parseObject(text, 'tasks.json', add);
+  if (!doc) return results;
+  add('tasks.json', MUST, true, 'A JSON object.');
+
+  const errors = [];
+  const list = doc.excluded_tasks;
+  if (list !== undefined && !Array.isArray(list)) errors.push('excluded_tasks: must be a list');
+  (Array.isArray(list) ? list : []).forEach((e, i) => {
+    const at = `excluded_tasks[${i}]`;
+    if (!isObj(e) || !nonEmpty(e.task)) { errors.push(`${at}.task: is required`); return; }
+    const alt = e.alternative;
+    if (alt === undefined) return;
+    if (!isObj(alt) || (alt.instructions === undefined && alt.references === undefined)) {
+      errors.push(`${at}.alternative: needs instructions or references`);
+      return;
+    }
+    if (alt.instructions !== undefined && !nonEmpty(alt.instructions)) errors.push(`${at}.alternative.instructions: must not be empty`);
+    (Array.isArray(alt.references) ? alt.references : []).forEach((r, j) => {
+      if (!isObj(r) || !nonEmpty(r.type)) errors.push(`${at}.alternative.references[${j}].type: is required`);
+      else if (r.type === 'web' && !(isStr(r.url) && HTTPS_URL.test(r.url))) errors.push(`${at}.alternative.references[${j}].url: must be an https:// URL`);
+    });
+  });
+  if (doc.feedback !== undefined && !(isObj(doc.feedback) && isStr(doc.feedback.endpoint) && HTTPS_URL.test(doc.feedback.endpoint))) {
+    errors.push('feedback.endpoint: must be an https:// URL');
+  }
+  add('tasks.schema', MUST, errors.length === 0, errors.length
+    ? errors.join('; ')
+    : `${(list || []).length} excluded task(s)${doc.feedback ? ', with feedback' : ''}.`);
+  return results;
+}
+
+/** Checks an OpenAPI description the way the kit does (openapi.loads, openapi.version), plus operations. */
+export function checkOpenApiText(text) {
+  const results = [];
+  const add = (id, level, ok, message) => results.push({
+    id, level, ok, message,
+  });
+  const doc = parseObject(text, 'openapi.loads', add);
+  if (!doc) return results;
+  add('openapi.loads', MUST, true, 'Loads as JSON.');
+  const v = doc.openapi;
+  const versionOk = isStr(v) && /^3\.[01]\.\d+$/.test(v);
+  add('openapi.version', MUST, versionOk, versionOk ? `openapi ${v}.` : 'Must declare OpenAPI 3.0 or 3.1.');
+
+  const errors = [];
+  if (!isObj(doc.info) || !nonEmpty(doc.info.title) || !nonEmpty(doc.info.version)) errors.push('info needs title and version');
+  const server = doc.servers?.[0]?.url;
+  if (!(isStr(server) && HTTPS_URL.test(server))) errors.push('servers[0].url must be an https:// URL');
+  const ops = [];
+  Object.entries(isObj(doc.paths) ? doc.paths : {}).forEach(([p, item]) => {
+    Object.values(isObj(item) ? item : {}).forEach((op) => { if (isObj(op)) ops.push([p, op.operationId]); });
+  });
+  if (ops.length === 0) errors.push('paths lists no operations');
+  const ids = ops.map(([, id]) => id);
+  if (ids.some((id) => !nonEmpty(id))) errors.push('every operation needs an operationId');
+  if (new Set(ids).size !== ids.length) errors.push('operationIds must be unique');
+  add('app.openapi-operations', MUST, errors.length === 0, errors.length
+    ? errors.join('; ')
+    : `${ops.length} operation(s): ${ids.join(', ')}.`);
+  return results;
+}
+
 /** True when no MUST-level check failed. */
 export function isPublishable(results) {
   return results.every((r) => r.level !== MUST || r.ok !== false);

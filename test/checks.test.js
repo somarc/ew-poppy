@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkText, isPublishable, schemaErrors } from '../tools/poppy/checks.js';
-import { buildDoc, serialize } from '../tools/poppy/doc.js';
+import {
+  checkText, checkTasksText, checkOpenApiText, isPublishable, schemaErrors,
+} from '../tools/poppy/checks.js';
+import {
+  buildDoc, buildTasks, buildOpenApi, serialize,
+} from '../tools/poppy/doc.js';
 
 const byId = (results) => Object.fromEntries(results.map((r) => [r.id, r]));
 const text = (doc) => serialize(doc);
@@ -105,4 +109,30 @@ test('a missing logo and a large file are warnings, not blockers', () => {
   big.organization.name = 'x'.repeat(110 * 1024);
   const bigResults = byId(checkText(text(big)));
   assert.equal(bigResults['app.size'].ok, false);
+});
+
+test('tasks.json the editor writes passes; broken alternatives fail', () => {
+  const state = {
+    domain: 'www.example.com', org: 'acme', site: 'web', gateway: true,
+    tasks: [{ task: 'Open an account', instructions: 'In a branch.', url: 'https://www.example.com/open' }, { task: 'Close an account' }],
+  };
+  assert.equal(isPublishable(checkTasksText(text(buildTasks(state)))), true);
+  const bad = byId(checkTasksText(JSON.stringify({
+    excluded_tasks: [{ task: '' }, { task: 'x', alternative: {} }, { task: 'y', alternative: { references: [{ type: 'web', url: 'http://x' }] } }],
+    feedback: { endpoint: 'ftp://x' },
+  })))['tasks.schema'];
+  assert.equal(bad.ok, false);
+  ['excluded_tasks[0].task', 'excluded_tasks[1].alternative', 'excluded_tasks[2].alternative.references[0].url', 'feedback.endpoint']
+    .forEach((p) => assert.match(bad.message, new RegExp(p.replace(/[[\].]/g, '\\$&'))));
+});
+
+test('openapi.json the editor writes passes the kit checks; others fail', () => {
+  const oas = buildOpenApi({
+    name: 'Example', domain: 'www.example.com', siteData: { enabled: true, index: true, sheets: [{ path: '/stores' }, { path: '/faq', columns: ['Q', 'A'] }] },
+  });
+  const r = byId(checkOpenApiText(text(oas)));
+  assert.equal(r['openapi.version'].ok, true);
+  assert.match(r['app.openapi-operations'].message, /listPages, getStores, getFaq/);
+  assert.equal(byId(checkOpenApiText('{"swagger":"2.0","paths":{}}'))['openapi.version'].ok, false);
+  assert.equal(byId(checkOpenApiText('{"openapi":"3.1.0","info":{"title":"t","version":"1"},"servers":[{"url":"https://x.example"}],"paths":{}}'))['app.openapi-operations'].ok, false);
 });
